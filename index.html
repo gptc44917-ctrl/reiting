@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171923">
+  <title>Рейтинг</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root{color-scheme:dark;--bg:#101117;--panel:#1a1d27;--panel2:#222634;--text:#f4f4f7;--muted:#a5a9b8;--line:#343949;--accent:#a78bfa;--green:#57c99a;--red:#ff7777}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+    header{padding:24px 18px 14px;max-width:900px;margin:auto}h1{font-size:30px;margin:0 0 4px}header p{color:var(--muted);margin:0}
+    main{max-width:900px;margin:auto;padding:8px 16px 40px}.score{background:linear-gradient(135deg,#28233b,#1a1d27);border:1px solid #49405f;border-radius:20px;padding:20px;margin-bottom:16px}
+    .score small{color:#c6bddf}.big{font-size:42px;font-weight:750;letter-spacing:-1px;margin-top:3px}.positive{color:var(--green)}.negative{color:var(--red)}
+    nav{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}nav button{white-space:nowrap}
+    button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:12px;font:inherit;cursor:pointer}
+    button.active,.primary{background:var(--accent);border-color:var(--accent);color:#171321;font-weight:650}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+    h2{font-size:19px;margin:0 0 12px}.muted{color:var(--muted)}label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
+    input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#11141c;color:var(--text);font:inherit}
+    textarea{min-height:75px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .entry{border-top:1px solid var(--line);padding:12px 0}.entry:first-child{border-top:0}.entryhead{display:flex;justify-content:space-between;gap:12px}.points{font-weight:750;white-space:nowrap}
+    .tag{font-size:12px;color:var(--muted)}.hidden{display:none!important}.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .stat{background:var(--panel2);padding:13px;border-radius:12px}.stat b{display:block;font-size:23px}
+    .notice{font-size:13px;color:var(--muted);margin-top:12px}.danger{color:var(--red)}.smallbtn{padding:6px 9px;font-size:13px}
+    @media(min-width:650px){.statgrid{grid-template-columns:repeat(4,1fr)}}
+  </style>
+</head>
+<body>
+<header><h1>Рейтинг</h1><p>Личный дневник событий и оценок</p></header>
+<main>
+  <section class="score">
+    <small>Текущий рейтинг</small>
+    <div class="big" id="total">−2</div>
+    <div class="muted" id="count">1 запись</div>
+  </section>
+  <nav id="tabs">
+    <button class="active" data-tab="home">Главная</button>
+    <button data-tab="add">Добавить</button>
+    <button data-tab="history">История</button>
+    <button data-tab="reports">Отчёты</button>
+    <button data-tab="stats">Статистика</button>
+    <button data-tab="backup">Данные</button>
+  </nav>
+
+  <section id="home" class="view">
+    <div class="panel"><h2>Последние события</h2><div id="recent"></div></div>
+    <div class="panel"><h2>Быстрый отчёт за месяц</h2><div id="monthSummary"></div></div>
+  </section>
+
+  <section id="add" class="view hidden">
+    <div class="panel"><h2 id="formTitle">Новое событие</h2>
+      <form id="entryForm">
+        <input type="hidden" id="editId">
+        <label for="eventDate">Дата события</label><input id="eventDate" type="date" required>
+        <label for="eventText">Что произошло?</label><textarea id="eventText" placeholder="Опиши событие" required></textarea>
+        <div class="grid">
+          <div><label for="points">Баллы (от −10 до +10)</label><input id="points" type="number" min="-10" max="10" step="1" value="-1" required></div>
+          <div><label for="category">Тип</label><select id="category"><option value="negative">Отрицательное</option><option value="positive">Положительное</option></select></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">Сохранить событие</button><button type="button" id="cancelEdit" class="hidden">Отмена</button></div>
+      </form>
+      <p class="notice">Баллы выбираешь только ты. Одно событие — одна отдельная запись.</p>
+    </div>
+  </section>
+
+  <section id="history" class="view hidden"><div class="panel"><h2>История</h2><div class="grid"><div><label>Месяц</label><input type="month" id="filterMonth"></div><div><label>Поиск по тексту</label><input id="searchText" placeholder="Найти событие"></div></div><div id="historyList"></div></div></section>
+
+  <section id="reports" class="view hidden">
+    <div class="panel"><h2>Месячный отчёт</h2><label>Выбери месяц</label><input type="month" id="reportMonth"><div id="monthReport"></div></div>
+    <div class="panel"><h2>Годовой отчёт</h2><label>Выбери год</label><input type="number" id="reportYear" min="2000" max="2100"><div id="yearReport"></div></div>
+  </section>
+
+  <section id="stats" class="view hidden"><div class="panel"><h2>Статистика</h2><div id="statsGrid" class="statgrid"></div></div><div class="panel"><h2>Частые причины</h2><div id="frequent"></div></div></section>
+
+  <section id="backup" class="view hidden">
+    <div class="panel"><h2>Резервная копия</h2><p class="muted">Экспортируй записи в JSON-файл и храни его отдельно. Импорт восстановит записи из такого файла.</p>
+      <div class="actions"><button class="primary" id="exportBtn">Скачать резервную копию</button><label class="btn" for="importFile">Импортировать файл</label><input class="hidden" id="importFile" type="file" accept="application/json"></div>
+      <p class="notice">Записи хранятся в памяти браузера на этом устройстве. Очистка данных браузера может удалить их — делай резервные копии.</p>
+    </div>
+    <div class="panel"><h2>Правила дневника</h2><ul class="muted"><li>Сумма баллов считается автоматически.</li><li>Прошлые оценки не меняются из-за перемены настроения.</li><li>Если одно событие сначала расстроило, а другое позже порадовало — это две записи.</li><li>Исправляй запись только если в ней фактическая ошибка.</li></ul></div>
+  </section>
+</main>
+<script>
+const KEY='ratingDiaryV1';
+const initial=[{id:'seed-20261207',date:'2026-12-07',text:'Часто заходит в Telegram, но не открывает наш чат (обидно)',points:-2,category:'negative'}];
+let entries=load();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return Array.isArray(x)?x:initial.slice()}catch{return initial.slice()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(entries));render()}
+const $=id=>document.getElementById(id);
+const sum=list=>list.reduce((a,e)=>a+Number(e.points||0),0);
+const fmt=n=>n>0?'+'+n:String(n).replace('-', '−');
+const monthNow=()=>new Date().toISOString().slice(0,7);
+const dateNow=()=>new Date().toISOString().slice(0,10);
+function monthName(m){if(!m)return '';let [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}
+function card(e){return `<div class="entry"><div class="entryhead"><div><b>${esc(e.text)}</b><div class="tag">${e.date}</div></div><div class="points ${e.points>0?'positive':e.points<0?'negative':''}">${fmt(Number(e.points))}</div></div><div class="actions"><button class="smallbtn" onclick="editEntry('${e.id}')">Изменить</button><button class="smallbtn danger" onclick="deleteEntry('${e.id}')">Удалить</button></div></div>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function summary(list){let p=sum(list.filter(e=>e.points>0)),n=sum(list.filter(e=>e.points<0));return `<div class="statgrid"><div class="stat">Всего записей<b>${list.length}</b></div><div class="stat">Положительные<b class="positive">${fmt(p)}</b></div><div class="stat">Отрицательные<b class="negative">${fmt(n)}</b></div><div class="stat">Итог<b>${fmt(sum(list))}</b></div></div>`}
+function render(){
+  let total=sum(entries);$('total').textContent=fmt(total);$('total').className='big '+(total>0?'positive':total<0?'negative':'');$('count').textContent=`${entries.length} ${entries.length===1?'запись':'записей'}`;
+  let sorted=[...entries].sort((a,b)=>b.date.localeCompare(a.date));
+  $('recent').innerHTML=sorted.slice(0,5).map(card).join('')||'<p class="muted">Пока нет записей.</p>';
+  let m=monthNow(),ml=entries.filter(e=>e.date.startsWith(m));$('monthSummary').innerHTML=`<b>${monthName(m)}</b>${summary(ml)}`;
+  let fm=$('filterMonth').value, q=$('searchText').value.toLowerCase();
+  $('historyList').innerHTML=sorted.filter(e=>(!fm||e.date.startsWith(fm))&&(!q||e.text.toLowerCase().includes(q))).map(card).join('')||'<p class="muted">Записей не найдено.</p>';
+  let rm=$('reportMonth').value||m,rl=entries.filter(e=>e.date.startsWith(rm));$('monthReport').innerHTML=`<p><b>${monthName(rm)}</b></p>${summary(rl)}<div>${rl.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="entry">${e.date} — ${esc(e.text)} <b class="${e.points>0?'positive':'negative'}">${fmt(e.points)}</b></div>`).join('')}</div>`;
+  let yr=String($('reportYear').value||new Date().getFullYear()),yl=entries.filter(e=>e.date.startsWith(yr+'-'));$('yearReport').innerHTML=`<p><b>${yr} год</b></p>${summary(yl)}`;
+  let pos=entries.filter(e=>e.points>0),neg=entries.filter(e=>e.points<0);
+  $('statsGrid').innerHTML=`<div class="stat">Рейтинг<b>${fmt(total)}</b></div><div class="stat">Всего событий<b>${entries.length}</b></div><div class="stat">Положительных<b class="positive">${pos.length}</b></div><div class="stat">Отрицательных<b class="negative">${neg.length}</b></div>`;
+  const groups=(arr)=>{let map=new Map();arr.forEach(e=>{let k=e.text.trim().toLowerCase();let v=map.get(k)||{text:e.text,count:0,points:0};v.count++;v.points+=Number(e.points);map.set(k,v)});return [...map.values()].sort((a,b)=>b.count-a.count)};
+  $('frequent').innerHTML=`<h3 class="positive">Положительные</h3>${groups(pos).map(x=>`<p>${esc(x.text)} — ${x.count} раз(а), ${fmt(x.points)}</p>`).join('')||'<p class="muted">Нет записей</p>'}<h3 class="negative">Отрицательные</h3>${groups(neg).map(x=>`<p>${esc(x.text)} — ${x.count} раз(а), ${fmt(x.points)}</p>`).join('')||'<p class="muted">Нет записей</p>'}`;
+}
+function switchTab(tab){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==tab));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+$('entryDate').value=dateNow();$('reportMonth').value=monthNow();$('filterMonth').value='';$('reportYear').value=new Date().getFullYear();
+$('entryForm').addEventListener('submit',ev=>{ev.preventDefault();let id=$('editId').value||('e-'+Date.now());let pts=Number($('points').value);if(!Number.isInteger(pts)||pts < -10||pts>10||pts===0){alert('Укажи целое число от −10 до +10, кроме нуля.');return}let item={id,date:$('eventDate').value,text:$('eventText').value.trim(),points:pts,category:pts>0?'positive':'negative'};if(!item.text)return;let idx=entries.findIndex(e=>e.id===id);if(idx>=0)entries[idx]=item;else entries.push(item);resetForm();save();switchTab('history')});
+function resetForm(){$('entryForm').reset();$('eventDate').value=dateNow();$('points').value=-1;$('editId').value='';$('formTitle').textContent='Новое событие';$('cancelEdit').classList.add('hidden')}
+window.editEntry=id=>{let e=entries.find(x=>x.id===id);if(!e)return;$('editId').value=e.id;$('eventDate').value=e.date;$('eventText').value=e.text;$('points').value=e.points;$('formTitle').textContent='Исправить событие';$('cancelEdit').classList.remove('hidden');switchTab('add')};
+window.deleteEntry=id=>{if(confirm('Удалить эту запись?')){entries=entries.filter(e=>e.id!==id);save()}};
+$('cancelEdit').onclick=resetForm;
+$('filterMonth').oninput=render;$('searchText').oninput=render;$('reportMonth').oninput=render;$('reportYear').oninput=render;
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({app:'Рейтинг',version:1,entries},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='reiting-backup-'+dateNow()+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());let arr=Array.isArray(data)?data:data.entries;if(!Array.isArray(arr))throw Error();if(confirm('Заменить текущие записи данными из файла?')){entries=arr.filter(e=>e.date&&e.text&&Number.isFinite(Number(e.points))).map(e=>({...e,id:e.id||('i-'+Math.random()),points:Number(e.points)}));save();alert('Импорт завершён.')}}catch{alert('Не удалось прочитать файл резервной копии.')}ev.target.value=''};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
